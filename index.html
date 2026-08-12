@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Anonymous</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            background-color: #050505;
+            color: #00ff66;
+            font-family: 'Courier New', Courier, monospace;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            border: 2px solid #ff0033;
+            box-shadow: inset 0 0 20px rgba(255, 0, 51, 0.3);
+        }
+        header {
+            background: #0a0a0a;
+            border-bottom: 2px solid #00ff66;
+            padding: 15px;
+            text-align: center;
+            font-size: 1.3rem;
+            letter-spacing: 3px;
+            text-shadow: 0 0 10px #00ff66;
+        }
+        #chat-container {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            background: radial-gradient(circle, #0a0a0a 0%, #000000 100%);
+        }
+        .message {
+            padding: 12px 16px;
+            border-radius: 4px;
+            max-width: 80%;
+            word-wrap: break-word;
+            box-shadow: 0 0 10px rgba(0, 255, 102, 0.1);
+        }
+        .user-message {
+            align-self: flex-end;
+            background: rgba(255, 0, 51, 0.1);
+            border: 1px solid #ff0033;
+            color: #ff3366;
+            text-shadow: 0 0 5px rgba(255, 0, 51, 0.5);
+        }
+        .ai-message {
+            align-self: flex-start;
+            background: rgba(0, 255, 102, 0.05);
+            border: 1px solid #00ff66;
+            color: #00ff66;
+            text-shadow: 0 0 5px rgba(0, 255, 102, 0.4);
+        }
+        .message img, .message video {
+            max-width: 100%;
+            border-radius: 4px;
+            margin-top: 8px;
+            border: 1px solid #00ff66;
+        }
+        form {
+            display: flex;
+            background: #0a0a0a;
+            border-top: 2px solid #ff0033;
+            padding: 10px;
+            gap: 10px;
+            align-items: center;
+        }
+        input[type="text"] {
+            flex: 1;
+            background: #000;
+            border: 1px solid #00ff66;
+            color: #00ff66;
+            padding: 12px;
+            font-family: inherit;
+            border-radius: 4px;
+            outline: none;
+            box-shadow: inset 0 0 5px rgba(0,255,102,0.2);
+        }
+        input[type="text"]:focus {
+            border-color: #ff0033;
+            box-shadow: inset 0 0 8px rgba(255,0,51,0.4);
+        }
+        .btn {
+            background: transparent;
+            border: 1px solid #00ff66;
+            color: #00ff66;
+            padding: 10px 15px;
+            cursor: pointer;
+            font-family: inherit;
+            border-radius: 4px;
+            transition: 0.2s;
+            text-shadow: 0 0 5px #00ff66;
+        }
+        .btn:hover {
+            background: #00ff66;
+            color: #000;
+            box-shadow: 0 0 15px #00ff66;
+        }
+        .btn-red {
+            border-color: #ff0033;
+            color: #ff0033;
+            text-shadow: 0 0 5px #ff0033;
+        }
+        .btn-red:hover {
+            background: #ff0033;
+            color: #000;
+            box-shadow: 0 0 15px #ff0033;
+        }
+        input[type="file"] { display: none; }
+    </style>
+</head>
+<body>
+
+    <header>Anonymous 🥷🏻</header>
+
+    <div id="chat-container">
+        <div class="message ai-message">Sistemas en línea, Gilberth. Enlace establecido. ¿Qué operamos hoy?</div>
+    </div>
+
+    <form id="chat-form" enctype="multipart/form-data">
+        <label for="media-file" class="btn btn-red" title="Adjuntar Foto/Video">📁</label>
+        <input type="file" id="media-file" name="media" accept="image/*,video/*">
+        
+        <input type="text" id="user-input" name="message" placeholder="Escribe un comando o consulta..." autocomplete="off">
+        
+        <button type="button" id="mic-btn" class="btn" title="Usar Micrófono">🎤</button>
+        <button type="submit" class="btn">ENVIAR</button>
+    </form>
+
+    <script>
+        const chatContainer = document.getElementById('chat-container');
+        const chatForm = document.getElementById('chat-form');
+        const userInput = document.getElementById('user-input');
+        const mediaFile = document.getElementById('media-file');
+        const micBtn = document.getElementById('mic-btn');
+
+        if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            const recognition = new SpeechRecognition();
+            recognition.lang = 'es-ES';
+            recognition.continuous = false;
+
+            micBtn.addEventListener('click', () => {
+                recognition.start();
+                userInput.placeholder = "Escuchando directiva...";
+            });
+
+            recognition.onresult = (event) => {
+                const speechToText = event.results[0][0].transcript;
+                userInput.value = speechToText;
+                userInput.placeholder = "Escribe un comando o consulta...";
+            };
+
+            recognition.onerror = () => {
+                userInput.placeholder = "Error en audio. Intenta de nuevo.";
+            };
+        } else {
+            micBtn.style.display = 'none';
+        }
+
+        chatForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const text = userInput.value.trim();
+            const file = mediaFile.files[0];
+
+            if (!text && !file) return;
+
+            let userHtml = `<div class="message user-message">${text}`;
+            if (file) {
+                const fileURL = URL.createObjectURL(file);
+                if (file.type.startsWith('image/')) {
+                    userHtml += `<br><img src="${fileURL}">`;
+                } else if (file.type.startsWith('video/')) {
+                    userHtml += `<br><video controls src="${fileURL}"></video>`;
+                }
+            }
+            userHtml += `</div>`;
+            chatContainer.innerHTML += userHtml;
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+
+            const formData = new FormData(chatForm);
+            userInput.value = '';
+            mediaFile.value = '';
+
+            const loadingId = 'loading-' + Date.now();
+            chatContainer.innerHTML += `<div id="${loadingId}" class="message ai-message">[*] Procesando en el núcleo neuronal...</div>`;
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+
+            try {
+                const response = await fetch('/chat', {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await response.json();
+
+                document.getElementById(loadingId).remove();
+                chatContainer.innerHTML += `<div class="message ai-message">${data.reply.replace(/\n/g, '<br>')}</div>`;
+                chatContainer.scrollTop = chatContainer.scrollHeight;
+            } catch (err) {
+                document.getElementById(loadingId).remove();
+                chatContainer.innerHTML += `<div class="message ai-message">[!] Error de enlace con el servidor local.</div>`;
+            }
+        });
+    </script>
+</body>
+</html>
